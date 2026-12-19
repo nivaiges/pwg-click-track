@@ -18,7 +18,7 @@ h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
 .load{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--blue);color:var(--blue);font-weight:600;cursor:pointer}
 .load:focus-within{outline:2px solid var(--blue);outline-offset:2px}
 .load input{position:absolute;opacity:0;width:1px;height:1px}
-.read{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:12px;align-items:center;padding:4px 0 12px}
+.read{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:12px;align-items:center;padding:4px 0 12px}
 .tp{display:flex;align-items:center;gap:8px}
 #restart{width:44px;height:44px;border-radius:50%;border:2px solid var(--blue);background:#fff;color:var(--blue);font-size:22px;line-height:1}
 .sk{width:44px;height:44px;border-radius:50%;border:0;background:var(--soft);color:var(--blue);font-size:24px;line-height:1;font-weight:700}
@@ -39,7 +39,7 @@ h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
 .upd{color:#8a96ad;font-size:13px;margin:32px 0 0}
 .tg{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:var(--mute);margin-top:8px}
 .tg input{width:20px;height:20px;accent-color:var(--blue)}
-@media(max-width:560px){h1{font-size:28px}.read{grid-template-columns:repeat(2,minmax(0,1fr))}.tp{grid-column:1/-1;justify-content:center}.read .hide-s{display:none}#ktok{font-size:26px}}
+@media(max-width:560px){h1{font-size:28px}.read{grid-template-columns:repeat(2,minmax(0,1fr))}.tp{grid-column:1/-1;justify-content:center}#ktok{font-size:26px}}
 </style></head><body>
 <div class="wrap">
 <header>
@@ -50,11 +50,12 @@ h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
   <span class="tp"><button id="restart" type="button" aria-label="Restart">↺</button><button id="prev" class="sk" type="button" aria-label="Previous phrase">«</button><button id="play" type="button" aria-label="Play">▶</button><button id="next" class="sk" type="button" aria-label="Next phrase">»</button></span>
   <div><span>Phrase</span><b id="rPh">1</b><span id="rPhOf">of 11</span></div>
   <div><span>Count</span><b id="rCt">–</b><span id="rClk">get ready</span></div>
-  <div class="hide-s"><span>Tempo</span><b id="rBpm">–</b><span id="trend">&nbsp;</span></div>
+  <div><span>Tempo</span><b id="rBpm">–</b><span id="trend">&nbsp;</span></div>
+  <div><span>Song time</span><b id="rTime">4:15.0</b><span>min:sec</span></div>
 </div>
 <canvas id="lane" aria-label="Scrolling counts with the tempo line above them"></canvas>
 <div class="kar"><div id="ktok"></div></div>
-<p class="upd">Last updated Dec 19, 2026, 6:24 PM ET</p>
+<p class="upd">Last updated Dec 19, 2026, 6:27 PM ET · Synced to the Dec 17 click track (v2)</p>
 </div>
 
 <script>
@@ -195,7 +196,9 @@ function renderKar(pi){
   spans=[...$('ktok').children];
   
 }
+const fmt=t=>{t=Math.max(0,t);const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1)};
 function update(t){
+  $('rTime').textContent=fmt(t);
   const i=beatAt(t),b=beats[Math.max(i,0)];
   if(b.p!==lastPh){renderKar(b.p);lastPh=b.p;lastBeat=-9}
   if(i!==lastBeat){

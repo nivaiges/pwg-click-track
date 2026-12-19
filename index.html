@@ -93,7 +93,7 @@ ROWS.forEach((r,ri)=>{
   counts.forEach((c,k)=>{const [t,st]=T[beats.length];beats.push({p:ri,k,...c,t,st})});
 });
 beats.forEach((b,i)=>b.d=i<beats.length-1?beats[i+1].t-b.t:NEXT1-b.t);
-beats.forEach((b,i)=>{const a=beats[i-1]?.d??b.d,c=beats[i+1]?.d??b.d;b.bpm=180/(a+b.d+c)});
+beats.forEach(b=>b.bpm=60/b.d); /* tempo of each count = its own length, no smoothing */
 let LO=1e9,HI=0;beats.forEach(b=>{LO=Math.min(LO,b.bpm);HI=Math.max(HI,b.bpm)});LO=Math.max(Math.floor(LO),38)-2;HI=Math.ceil(HI)+2;
 const subT=(b,j)=>b.st&&b.st.length===b.subs.length?b.st[j]:b.t+b.d*(j+1)/(b.subs.length+1);
 const ev=[];beats.forEach(b=>{ev.push({t:b.t,lv:b.acc?'A':'C'});b.subs.forEach((s,j)=>ev.push({t:subT(b,j),lv:b.acc?'SA':'S'}))});ev.sort((x,y)=>x.t-y.t);

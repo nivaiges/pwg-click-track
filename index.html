@@ -68,7 +68,8 @@ const T=[
  [291.500,[]],[292.162,[]],[292.787,[293.224,293.703]],[294.141,[]],[294.745,[]],[295.355,[295.708]],[296.099,[296.537]],
  [297.037,[]],[297.599,[]],[298.176,[298.536,298.912]],[299.266,[]],[299.761,[]],[300.339,[]],
  [300.849,[]],[301.453,[]],[302.037,[302.474]],[302.912,[]],[303.620,[]],[304.474,[305.016]],
- [305.537,[]],[305.965,[]],[306.839,[]],[308.495,[]],[310.120,[]],[311.745,[]],[312.578,[]],[314.2,[]],[315.9,[]]];
+ [305.537,[]],[305.965,[]],[306.839,[]],[307.667,[]],[308.495,[]],[309.308,[]],[310.120,[]],[310.933,[]],[311.745,[]]];
+const NEXT1=312.578; /* high instrument enters: next section's 1 */
 const ROWS=[
  '1-AND-A,2-and,3-and,4-and,5-and,6-and',
  '1-and,2-AND-A,3-and,4-and,5-AND-A',
@@ -89,7 +90,7 @@ ROWS.forEach((r,ri)=>{
   phrases.push({idx:ri+1,n:counts.length,b0:beats.length,counts});
   counts.forEach((c,k)=>{const [t,st]=T[beats.length];beats.push({p:ri,k,...c,t,st})});
 });
-beats.forEach((b,i)=>b.d=i<beats.length-1?beats[i+1].t-b.t:1.8);
+beats.forEach((b,i)=>b.d=i<beats.length-1?beats[i+1].t-b.t:NEXT1-b.t);
 beats.forEach((b,i)=>{const a=beats[i-1]?.d??b.d,c=beats[i+1]?.d??b.d;b.bpm=180/(a+b.d+c)});
 let LO=1e9,HI=0;beats.forEach(b=>{LO=Math.min(LO,b.bpm);HI=Math.max(HI,b.bpm)});LO=Math.max(Math.floor(LO),38)-2;HI=Math.ceil(HI)+2;
 const subT=(b,j)=>b.st&&b.st.length===b.subs.length?b.st[j]:b.t+b.d*(j+1)/(b.subs.length+1);
@@ -152,6 +153,7 @@ function drawLane(t){
   g.lineCap='round';g.lineWidth=4;g.strokeStyle=C.blue;
   for(let i=i0;i<i1;i++){const a=beats[i],b=beats[i+1],d=b.bpm-a.bpm;g.setLineDash(d<-0.4?[7,6]:[]);g.beginPath();g.moveTo(X(a.t),ty(a.bpm));g.lineTo(X(b.t),ty(b.bpm));g.stroke()}
   g.setLineDash([]);
+  if(i1===beats.length-1){const L=beats[i1];g.beginPath();g.moveTo(X(L.t),ty(L.bpm));g.lineTo(X(NEXT1),ty(L.bpm));g.stroke()}
   g.font='600 12px Barlow';g.fillStyle=C.mute;g.textAlign='right';g.fillText(Math.round(HI-2)+' bpm',W-8,TT+12);g.fillText(Math.round(LO+2),W-8,TB);g.textAlign='left';
   // counts
   for(let i=i0;i<=i1;i++){
@@ -163,6 +165,11 @@ function drawLane(t){
     g.globalAlpha=1;
     const dt=t-b.t;if(dt>=0&&dt<0.18){g.globalAlpha=1-dt/0.18;g.strokeStyle=C.blue;g.lineWidth=3;g.beginPath();g.arc(x,CY,24,0,7);g.stroke();g.globalAlpha=1}
   }
+  // next section's 1
+  {const x=X(NEXT1);if(x>-40&&x<W+40){g.globalAlpha=NEXT1<t?0.4:1;g.strokeStyle=C.ink;g.lineWidth=2;g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();
+   g.beginPath();g.arc(x,CY,15,0,7);g.fillStyle='#fff';g.fill();g.strokeStyle=C.blue;g.lineWidth=3;g.stroke();
+   g.textAlign='center';g.textBaseline='middle';g.fillStyle=C.blue;g.font='700 18px "Barlow Condensed",sans-serif';g.fillText('1',x,CY+1);g.textBaseline='alphabetic';g.textAlign='left';
+   g.fillStyle=C.ink;g.font='700 15px "Barlow Condensed",sans-serif';if(x+100>W){g.textAlign='right';g.fillText('Next section',x-6,H-10);g.textAlign='left'}else g.fillText('Next section',x+6,H-10);g.globalAlpha=1}}
   // now line + current tempo marker
   g.strokeStyle=C.blue;g.lineWidth=2;g.beginPath();g.moveTo(nx,0);g.lineTo(nx,H);g.stroke();
   const ci=beatAt(t);if(ci>=0&&ci<beats.length-1){const a=beats[ci],b=beats[ci+1],v=a.bpm+(b.bpm-a.bpm)*Math.min(1,(t-a.t)/a.d);g.fillStyle='#fff';g.strokeStyle=C.blue;g.lineWidth=3;g.beginPath();g.arc(nx,ty(v),6,0,7);g.fill();g.stroke()}

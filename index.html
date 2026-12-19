@@ -52,14 +52,25 @@ h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
 </div>
 <canvas id="lane" aria-label="Scrolling counts with the tempo line above them"></canvas>
 <div class="kar"><div id="ktok"></div><div id="knext"></div></div>
-<label class="tg"><input type="checkbox" id="oClick" checked> Click sound</label>
+<label class="tg"><input type="checkbox" id="oClick" checked> Extra click (turns off when the song loads)</label>
 </div>
 
 <script>
 {
 const $=id=>document.getElementById(id);
-/* Count times in seconds, detected from the Dec 17 click track bounce (v2). */
-const DET=[308.52,309.82,311.21,312.59,313.88,315.21,316.61,317.90,319.15,320.41,321.56,322.63,323.88,325.02,326.33,327.63,328.67,329.77,331.02,332.18,333.31,334.61,335.94,337.14,338.48,339.75,340.92,342.10,343.33,344.58,345.78,346.99,348.18,349.36,350.51,351.93,353.18,354.33,355.59,356.74,357.88,359.12,360.35,361.51,362.67,363.98,365.06,366.15,367.35,368.86,370.17,371.48,372.71,374.00,375.18,376.33,377.44,378.56,379.82,380.86,382.00,383.11,384.29,385.38,386.47,387.64,388.77,390.03,391.30,392.58,393.84,395.24,396.84,398.64,400.64];
+/* Count times (seconds), taken from the clicks in the Dec 17 click track (v2). [count time, [and/a click times]] */
+const T=[
+ [257.516,[257.828,258.147]],[258.494,[258.995]],[259.440,[259.884]],[260.287,[260.745]],[261.162,[261.537]],[261.911,[262.349]],
+ [262.787,[263.204]],[263.578,[263.970,264.328]],[264.733,[265.111]],[265.474,[265.849]],[266.224,[266.610,266.995]],
+ [267.433,[]],[268.124,[]],[268.849,[]],[269.578,[]],[270.130,[]],[270.703,[271.161]],
+ [271.599,[]],[272.224,[]],[272.777,[273.058,273.314]],[273.638,[]],[274.162,[]],[274.787,[275.130,275.516]],
+ [275.919,[]],[276.578,[]],[277.232,[277.689]],[278.086,[]],[278.610,[]],[279.162,[]],[279.661,[]],[280.245,[280.561]],[280.849,[281.161]],
+ [281.412,[]],[281.878,[]],[282.395,[]],[283.004,[]],[283.589,[]],[284.259,[284.635]],[284.912,[]],[285.510,[]],[286.016,[286.350]],
+ [286.707,[287.012,287.224]],[287.495,[287.902]],[288.287,[288.662]],[288.995,[289.235,289.463,289.713,289.953]],[290.287,[290.566]],[290.870,[]],
+ [291.500,[]],[292.162,[]],[292.787,[293.224,293.703]],[294.141,[]],[294.745,[]],[295.355,[295.708]],[296.099,[296.537]],
+ [297.037,[]],[297.599,[]],[298.176,[298.536,298.912]],[299.266,[]],[299.761,[]],[300.339,[]],
+ [300.849,[]],[301.453,[]],[302.037,[302.474]],[302.912,[]],[303.620,[]],[304.474,[305.016]],
+ [305.537,[]],[305.965,[]],[306.839,[]],[308.495,[]],[310.120,[]],[311.745,[]],[312.578,[]],[314.2,[]],[315.9,[]]];
 const ROWS=[
  '1-AND-A,2-and,3-and,4-and,5-and,6-and',
  '1-and,2-AND-A,3-and,4-and,5-AND-A',
@@ -72,18 +83,18 @@ const ROWS=[
  '1,2,3-AND-A,4,5,6',
  '1,2,3-and,4,5,6-and',
  '1,2,3,4,5,6,7,8,9'];
-const START=305,STOP=402;
+const START=255,STOP=318;
 
 const phrases=[],beats=[];
 ROWS.forEach((r,ri)=>{
   const counts=r.split(',').map(tk=>{const parts=tk.split('-'),rest=parts.slice(1);return{tok:tk,c:+parts[0],subs:rest.map(x=>/^and$/i.test(x)?'&':'a'),acc:rest.length>0&&rest[0]===rest[0].toUpperCase()}});
   phrases.push({idx:ri+1,n:counts.length,b0:beats.length,counts});
-  counts.forEach((c,k)=>beats.push({p:ri,k,...c,t:DET[beats.length]}));
+  counts.forEach((c,k)=>{const [t,st]=T[beats.length];beats.push({p:ri,k,...c,t,st})});
 });
-beats.forEach((b,i)=>b.d=i<beats.length-1?beats[i+1].t-b.t:2.2);
+beats.forEach((b,i)=>b.d=i<beats.length-1?beats[i+1].t-b.t:1.8);
 beats.forEach((b,i)=>{const a=beats[i-1]?.d??b.d,c=beats[i+1]?.d??b.d;b.bpm=180/(a+b.d+c)});
 let LO=1e9,HI=0;beats.forEach(b=>{LO=Math.min(LO,b.bpm);HI=Math.max(HI,b.bpm)});LO=Math.max(Math.floor(LO),38)-2;HI=Math.ceil(HI)+2;
-const subT=(b,j)=>b.t+b.d*(j+1)/(b.subs.length+1);
+const subT=(b,j)=>b.st&&b.st.length===b.subs.length?b.st[j]:b.t+b.d*(j+1)/(b.subs.length+1);
 const ev=[];beats.forEach(b=>{ev.push({t:b.t,lv:b.acc?'A':'C'});b.subs.forEach((s,j)=>ev.push({t:subT(b,j),lv:b.acc?'SA':'S'}))});ev.sort((x,y)=>x.t-y.t);
 function beatAt(t){let lo=0,hi=beats.length-1,r=-1;while(lo<=hi){const m=(lo+hi)>>1;if(beats[m].t<=t){r=m;lo=m+1}else hi=m-1}return r}
 
@@ -112,7 +123,7 @@ $('file').onchange=e=>{
   audio=new Audio(URL.createObjectURL(f));audio.preload='auto';
   audio.onloadedmetadata=()=>{audio.currentTime=cur;dirty=true};
   audio.onplay=()=>{playing=true;resetPtr();ui()};audio.onpause=()=>{playing=false;ui()};audio.onseeked=()=>{resetPtr();dirty=true};
-  $('loadTxt').textContent='Song loaded ✓';
+  $('loadTxt').textContent='Song loaded ✓';clickOn=false;$('oClick').checked=false;
 };
 addEventListener('keydown',e=>{if(e.target.closest('input,button'))return;if(e.code==='Space'){e.preventDefault();playing?pause():play()}});
 

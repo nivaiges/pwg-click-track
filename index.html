@@ -21,6 +21,7 @@ h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
 .read{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:12px;align-items:center;padding:4px 0 12px}
 .tp{display:flex;align-items:center;gap:8px}
 #restart{width:44px;height:44px;border-radius:50%;border:2px solid var(--blue);background:#fff;color:var(--blue);font-size:22px;line-height:1}
+.sk{width:44px;height:44px;border-radius:50%;border:0;background:var(--soft);color:var(--blue);font-size:24px;line-height:1;font-weight:700}
 #play{width:64px;height:64px;border-radius:50%;border:0;background:var(--blue);color:#fff;font-size:22px}
 .read div{display:flex;flex-direction:column}
 .read span{font-size:13px;color:var(--mute)}
@@ -37,7 +38,7 @@ h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
 #ktok span.now{background:var(--blue);color:#fff;box-shadow:none;opacity:1}
 .tg{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:var(--mute);margin-top:8px}
 .tg input{width:20px;height:20px;accent-color:var(--blue)}
-@media(max-width:560px){h1{font-size:28px}.read{grid-template-columns:auto repeat(2,minmax(0,1fr))}.read .hide-s{display:none}#ktok{font-size:26px}}
+@media(max-width:560px){h1{font-size:28px}.read{grid-template-columns:repeat(2,minmax(0,1fr))}.tp{grid-column:1/-1;justify-content:center}.read .hide-s{display:none}#ktok{font-size:26px}}
 </style></head><body>
 <div class="wrap">
 <header>
@@ -45,7 +46,7 @@ h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
   <label class="load"><span id="loadTxt">Load song</span><input type="file" id="file" accept="audio/*"></label>
 </header>
 <div class="read">
-  <span class="tp"><button id="restart" type="button" aria-label="Restart">↺</button><button id="play" type="button" aria-label="Play">▶</button></span>
+  <span class="tp"><button id="restart" type="button" aria-label="Restart">↺</button><button id="prev" class="sk" type="button" aria-label="Previous phrase">«</button><button id="play" type="button" aria-label="Play">▶</button><button id="next" class="sk" type="button" aria-label="Next phrase">»</button></span>
   <div><span>Phrase</span><b id="rPh">1</b><span id="rPhOf">of 11</span></div>
   <div><span>Count</span><b id="rCt">–</b><span id="rClk">get ready</span></div>
   <div class="hide-s"><span>Tempo</span><b id="rBpm">–</b><span id="trend">&nbsp;</span></div>
@@ -116,6 +117,9 @@ function seek(t){if(audio)audio.currentTime=t;else{paused=t;if(playing&&ctx){sta
 function ui(){$('play').textContent=playing?'❚❚':'▶';$('play').setAttribute('aria-label',playing?'Pause':'Play');dirty=true}
 $('play').onclick=()=>playing?pause():play();
 $('restart').onclick=()=>{seek(START);if(!playing)play()};
+const curPh=()=>{const i=beatAt(now()+0.05);return i<0?-1:beats[i].p};
+$('prev').onclick=()=>{const p=curPh();if(p<0){seek(START);return}const st=beats[phrases[p].b0].t;seek(now()-st>0.8||p===0?(p===0&&now()-st<=0.8?START:st+0.001):beats[phrases[p-1].b0].t+0.001)};
+$('next').onclick=()=>{const p=curPh();seek(p<phrases.length-1?beats[phrases[p+1].b0].t+0.001:NEXT1+0.001)};
 $('file').onchange=e=>{
   const f=e.target.files[0];if(!f)return;const cur=now();if(playing)pause();
   if(audio){audio.pause();URL.revokeObjectURL(audio.src)}
@@ -138,7 +142,7 @@ $('file').onchange=e=>{
   const end=()=>{if(!d)return;cv.classList.remove('drag');if(d.moved&&d.was)play();d=null};
   cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 }
-addEventListener('keydown',e=>{if(e.target.closest('input,button'))return;if(e.code==='Space'){e.preventDefault();playing?pause():play()}});
+addEventListener('keydown',e=>{if(e.target.closest('input,button'))return;if(e.code==='Space'){e.preventDefault();playing?pause():play()}else if(e.key==='ArrowLeft')$('prev').click();else if(e.key==='ArrowRight')$('next').click()});
 
 /* sing-along lane: tempo line on top, counts below */
 const C={blue:'#1a5fd6',sky:'#9dbdf2',ink:'#0e1a33',mute:'#5d6c88',line:'#dce4f2'};

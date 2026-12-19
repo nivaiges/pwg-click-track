@@ -26,7 +26,8 @@ h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
 .read b{font:700 30px/1.05 "Barlow Condensed",sans-serif}
 #trend{font-weight:600}
 #trend.up,#trend.down{color:var(--blue)}
-#lane{display:block;width:100%;height:250px;border-radius:14px;background:var(--soft)}
+#lane{display:block;width:100%;height:250px;border-radius:14px;background:var(--soft);touch-action:pan-y;cursor:grab}
+#lane.drag{cursor:grabbing}
 .kar{padding:16px 0 4px}
 #ktok{font:600 32px/1.2 "Barlow Condensed",sans-serif;display:flex;flex-wrap:wrap;gap:6px 8px}
 #ktok span{padding:0 7px;border-radius:8px}
@@ -121,6 +122,20 @@ $('file').onchange=e=>{
   audio.onplay=()=>{playing=true;resetPtr();ui()};audio.onpause=()=>{playing=false;ui()};audio.onseeked=()=>{resetPtr();dirty=true};
   $('loadTxt').textContent='Song loaded ✓';clickOn=false;
 };
+
+/* drag the lane (or the dot) left/right to scrub */
+{
+  const cv=$('lane');let d=null;
+  const pps=()=>{const W=cv.clientWidth;return W/(W<500?7:10)};
+  cv.addEventListener('pointerdown',e=>{d={x:e.clientX,t:now(),was:playing,moved:false};cv.setPointerCapture(e.pointerId)});
+  cv.addEventListener('pointermove',e=>{
+    if(!d)return;const dx=e.clientX-d.x;
+    if(!d.moved){if(Math.abs(dx)<4)return;d.moved=true;cv.classList.add('drag');if(playing)pause()}
+    seek(Math.max(START,Math.min(STOP,d.t-dx/pps())));
+  });
+  const end=()=>{if(!d)return;cv.classList.remove('drag');if(d.moved&&d.was)play();d=null};
+  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+}
 addEventListener('keydown',e=>{if(e.target.closest('input,button'))return;if(e.code==='Space'){e.preventDefault();playing?pause():play()}});
 
 /* sing-along lane: tempo line on top, counts below */

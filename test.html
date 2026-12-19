@@ -37,6 +37,8 @@ h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
 #ktok span.past{opacity:.35}
 #ktok span.sil{color:var(--mute)}
 #ktok span.now{background:var(--blue);color:#fff;box-shadow:none;opacity:1}
+.sw{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:999px;background:var(--soft);color:var(--blue);font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap}
+.ttl{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .upd{color:#8a96ad;font-size:13px;margin:32px 0 0}
 .upd a{color:#8a96ad}
 .tg{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:var(--mute);margin-top:8px}
@@ -45,7 +47,7 @@ h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
 </style></head><body>
 <div class="wrap">
 <header>
-  <h1>Test page</h1>
+  <div class="ttl"><h1>Test page</h1><a class="sw" href="index.html">← Main page</a></div>
   <label class="load"><span id="loadTxt">Add soundtrack</span><input type="file" id="file" accept="audio/*"></label>
 </header>
 <div class="read">
@@ -57,7 +59,7 @@ h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
 </div>
 <canvas id="lane" aria-label="Scrolling counts with the tempo line above them"></canvas>
 <div class="kar"><div id="ktok"></div></div>
-<p class="upd">Test version: phrase 8 counted as 8 (3-trip-let spread over counts 3 and 4, no hit on 4). Everything else matches the main page.<br>Last updated Dec 19, 2026, 6:50 PM ET · Synced to the Dec 17 click track (v2) · <a href="index.html">Main page</a></p>
+<p class="upd">Test version: phrase 8 counted as 8 (3-trip-let spread over counts 3 and 4, no hit on 4). Everything else matches the main page.<br>Last updated Dec 19, 2026, 6:50 PM ET · Synced to the Dec 17 click track (v2)</p>
 </div>
 
 <script>

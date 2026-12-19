@@ -33,8 +33,6 @@ h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
 #ktok span.a{color:var(--blue);box-shadow:inset 0 -3px var(--blue)}
 #ktok span.past{opacity:.35}
 #ktok span.now{background:var(--blue);color:#fff;box-shadow:none;opacity:1}
-#knext{color:var(--mute);font-size:15px;margin-top:8px}
-#knext b{color:var(--ink)}
 .tg{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:var(--mute);margin-top:8px}
 .tg input{width:20px;height:20px;accent-color:var(--blue)}
 @media(max-width:560px){h1{font-size:28px}.read{grid-template-columns:auto repeat(2,minmax(0,1fr))}.read .hide-s{display:none}#ktok{font-size:26px}}
@@ -51,8 +49,7 @@ h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
   <div class="hide-s"><span>Tempo</span><b id="rBpm">–</b><span id="trend">&nbsp;</span></div>
 </div>
 <canvas id="lane" aria-label="Scrolling counts with the tempo line above them"></canvas>
-<div class="kar"><div id="ktok"></div><div id="knext"></div></div>
-<label class="tg"><input type="checkbox" id="oClick" checked> Extra click (turns off when the song loads)</label>
+<div class="kar"><div id="ktok"></div></div>
 </div>
 
 <script>
@@ -116,14 +113,13 @@ function seek(t){if(audio)audio.currentTime=t;else{paused=t;if(playing&&ctx){sta
 function ui(){$('play').textContent=playing?'❚❚':'▶';$('play').setAttribute('aria-label',playing?'Pause':'Play');dirty=true}
 $('play').onclick=()=>playing?pause():play();
 $('restart').onclick=()=>{seek(START);if(!playing)play()};
-$('oClick').onchange=()=>clickOn=$('oClick').checked;
 $('file').onchange=e=>{
   const f=e.target.files[0];if(!f)return;const cur=now();if(playing)pause();
   if(audio){audio.pause();URL.revokeObjectURL(audio.src)}
   audio=new Audio(URL.createObjectURL(f));audio.preload='auto';
   audio.onloadedmetadata=()=>{audio.currentTime=cur;dirty=true};
   audio.onplay=()=>{playing=true;resetPtr();ui()};audio.onpause=()=>{playing=false;ui()};audio.onseeked=()=>{resetPtr();dirty=true};
-  $('loadTxt').textContent='Song loaded ✓';clickOn=false;$('oClick').checked=false;
+  $('loadTxt').textContent='Song loaded ✓';clickOn=false;
 };
 addEventListener('keydown',e=>{if(e.target.closest('input,button'))return;if(e.code==='Space'){e.preventDefault();playing?pause():play()}});
 
@@ -141,11 +137,11 @@ function drawLane(t){
   g.lineCap='round';g.lineWidth=4;g.strokeStyle=C.blue;
   for(let i=i0;i<i1;i++){const a=beats[i],b=beats[i+1],d=b.bpm-a.bpm;g.setLineDash(d<-0.4?[7,6]:[]);g.beginPath();g.moveTo(X(a.t),ty(a.bpm));g.lineTo(X(b.t),ty(b.bpm));g.stroke()}
   g.setLineDash([]);
-  g.font='600 12px Barlow';g.fillStyle=C.mute;g.textAlign='right';g.fillText(Math.round(HI-2)+' bpm',W-8,TT+4);g.fillText(Math.round(LO+2),W-8,TB);g.textAlign='left';
+  g.font='600 12px Barlow';g.fillStyle=C.mute;g.textAlign='right';g.fillText(Math.round(HI-2)+' bpm',W-8,TT+12);g.fillText(Math.round(LO+2),W-8,TB);g.textAlign='left';
   // counts
   for(let i=i0;i<=i1;i++){
     const b=beats[i],x=X(b.t),past=b.t<t-0.001;g.globalAlpha=past?0.4:1;
-    if(b.k===0){g.strokeStyle=C.ink;g.lineWidth=2;g.beginPath();g.moveTo(x,TB+8);g.lineTo(x,H);g.stroke();g.fillStyle=C.ink;g.font='700 15px "Barlow Condensed",sans-serif';g.fillText('Phrase '+(b.p+1)+' · '+phrases[b.p].n,x+6,H-10)}
+    if(b.k===0){g.strokeStyle=C.ink;g.lineWidth=2;g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();g.fillStyle=C.ink;g.font='700 15px "Barlow Condensed",sans-serif';g.fillText('Phrase '+(b.p+1)+' · '+phrases[b.p].n,x+6,H-10)}
     b.subs.forEach((s,j)=>{const sx=X(subT(b,j));if(b.acc){g.fillStyle=C.blue;g.beginPath();g.arc(sx,CY,5,0,7);g.fill()}else{g.fillStyle=C.mute;g.fillRect(sx-1,CY-7,2,14)}g.textAlign='center';g.font='600 13px Barlow';g.fillStyle=b.acc?C.blue:C.mute;g.fillText(s,sx,CY+30);g.textAlign='left'});
     g.beginPath();g.arc(x,CY,15,0,7);g.fillStyle=b.acc?C.blue:C.ink;g.fill();
     g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.font='700 18px "Barlow Condensed",sans-serif';g.fillText(b.c,x,CY+1);g.textBaseline='alphabetic';g.textAlign='left';
@@ -155,6 +151,11 @@ function drawLane(t){
   // now line + current tempo marker
   g.strokeStyle=C.blue;g.lineWidth=2;g.beginPath();g.moveTo(nx,0);g.lineTo(nx,H);g.stroke();
   const ci=beatAt(t);if(ci>=0&&ci<beats.length-1){const a=beats[ci],b=beats[ci+1],v=a.bpm+(b.bpm-a.bpm)*Math.min(1,(t-a.t)/a.d);g.fillStyle='#fff';g.strokeStyle=C.blue;g.lineWidth=3;g.beginPath();g.arc(nx,ty(v),6,0,7);g.fill();g.stroke()}
+  // legend (drawn last so it sits on top)
+  g.fillStyle='rgba(255,255,255,.9)';g.beginPath();g.roundRect?g.roundRect(8,8,150,22,11):g.rect(8,8,150,22);g.fill();
+  g.lineWidth=3;g.strokeStyle=C.blue;g.beginPath();g.moveTo(18,19);g.lineTo(40,19);g.stroke();
+  g.setLineDash([6,5]);g.beginPath();g.moveTo(84,19);g.lineTo(106,19);g.stroke();g.setLineDash([]);
+  g.font='600 12px Barlow';g.fillStyle=C.ink;g.fillText('faster',45,23);g.fillText('slower',111,23);
 }
 
 /* readouts + sing-along text */
@@ -163,7 +164,7 @@ function renderKar(pi){
   const p=phrases[pi];
   $('ktok').innerHTML=p.counts.map(c=>`<span class="${c.acc?'a':''}">${c.tok.replace(/-/g,'‑')}</span>`).join('');
   spans=[...$('ktok').children];
-  const q=phrases[pi+1];$('knext').innerHTML=q?`Next: <b>${q.n} counts</b> · ${q.counts.map(c=>c.tok).join(', ')}`:'Last phrase';
+  
 }
 function update(t){
   const i=beatAt(t),b=beats[Math.max(i,0)];

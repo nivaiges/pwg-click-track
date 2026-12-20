@@ -61,7 +61,7 @@ h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
 <canvas id="lane" aria-label="Scrolling counts with the tempo line above them"></canvas>
 <div class="kar"><div id="ktok"></div></div>
 <div class="lg"><span><i style="background:#E8A317"></i>Not labeled on whiteboard, but the click is audible</span><span><i style="background:#D85A30"></i>On whiteboard, but not in the click track</span></div>
-<p class="upd">Last updated Dec 20, 2026, 12:25 AM ET · Synced to the Dec 17 click track (v2)</p>
+<p class="upd">Last updated Dec 20, 2026, 12:28 AM ET · Synced to the Dec 17 click track (v2)</p>
 </div>
 
 <script>
@@ -111,20 +111,22 @@ const ev=[];beats.forEach(b=>{ev.push({t:b.t,lv:b.acc?'A':'C'});b.subs.forEach((
 function beatAt(t){let lo=0,hi=beats.length-1,r=-1;while(lo<=hi){const m=(lo+hi)>>1;if(beats[m].t<=t){r=m;lo=m+1}else hi=m-1}return r}
 
 /* clock + audio */
-let ctx=null,audio=null,playing=false,startCtx=0,startSong=0,paused=START,ptr=0,dirty=true,clickOn=true;
+let want=null,ctx=null,audio=null,playing=false,startCtx=0,startSong=0,paused=START,ptr=0,dirty=true,clickOn=true;
 function ensureCtx(){try{if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC()}if(ctx.state==='suspended')ctx.resume()}catch(e){}}
 const TONES={A:[1760,.5,.06],C:[1320,.38,.05],SA:[1760,.28,.035],S:[1100,.14,.03]};
 function blip(lv,when){const [f,g,d]=TONES[lv],o=ctx.createOscillator(),v=ctx.createGain();o.type='square';o.frequency.value=f;v.gain.setValueAtTime(0.0001,when);v.gain.linearRampToValueAtTime(g,when+0.002);v.gain.exponentialRampToValueAtTime(0.0001,when+d);o.connect(v).connect(ctx.destination);o.start(when);o.stop(when+d+0.02)}
-function now(){if(audio)return audio.currentTime;if(playing&&ctx)return startSong+(ctx.currentTime-startCtx);return paused}
+function now(){if(audio)return want!=null&&Math.abs(audio.currentTime-want)>0.25?want:audio.currentTime;if(playing&&ctx)return startSong+(ctx.currentTime-startCtx);return paused}
 function resetPtr(){const t=now()-0.005;let lo=0,hi=ev.length;while(lo<hi){const m=(lo+hi)>>1;if(ev[m].t<t)lo=m+1;else hi=m}ptr=lo}
 setInterval(()=>{
   if(!playing||!ctx)return;const t=now();
   if(t>=STOP){pause();return}
   while(ptr<ev.length&&ev[ptr].t<t+0.12){const e=ev[ptr++];if(!clickOn||e.t<t-0.02)continue;blip(e.lv,ctx.currentTime+Math.max(0,e.t-t))}
 },25);
-function play(){ensureCtx();if(now()<START-0.5||now()>=STOP-0.5)seek(START);if(audio){audio.play().catch(()=>{})}else{startCtx=ctx?ctx.currentTime:0;startSong=paused}playing=true;resetPtr();ui()}
+function play(){ensureCtx();if(now()<START-0.5||now()>=STOP-0.5)seek(START);if(audio){const p=audio.play();if(p&&p.then)p.then(fixSeek).catch(()=>{})}else{startCtx=ctx?ctx.currentTime:0;startSong=paused}playing=true;resetPtr();ui()}
 function pause(){if(audio)audio.pause();else paused=now();playing=false;ui()}
-function seek(t){if(audio)audio.currentTime=t;else{paused=t;if(playing&&ctx){startCtx=ctx.currentTime;startSong=t}}resetPtr();dirty=true}
+/* phones often ignore a jump in the song until it has started loading or playing, so keep retrying until it sticks */
+function fixSeek(){if(!audio||want==null)return;if(Math.abs(audio.currentTime-want)>0.25){try{audio.currentTime=want}catch(e){}}else want=null}
+function seek(t){if(audio){want=t;try{audio.currentTime=t}catch(e){}}else{paused=t;if(playing&&ctx){startCtx=ctx.currentTime;startSong=t}}resetPtr();dirty=true}
 function ui(){$('play').textContent=playing?'❚❚':'▶';$('play').setAttribute('aria-label',playing?'Pause':'Play');dirty=true}
 $('play').onclick=()=>playing?pause():play();
 $('restart').onclick=()=>{seek(START);if(!playing)play()};
@@ -137,9 +139,9 @@ const DB={open(){return new Promise((res,rej)=>{const r=indexedDB.open('pwg-clic
 function loadTrack(blob,name,label){
   const cur=now();if(playing)pause();
   if(audio){audio.pause();URL.revokeObjectURL(audio.src)}
-  audio=new Audio(URL.createObjectURL(blob));audio.preload='auto';
-  audio.onloadedmetadata=()=>{audio.currentTime=cur;dirty=true};
-  audio.onplay=()=>{playing=true;resetPtr();ui()};audio.onpause=()=>{playing=false;ui()};audio.onseeked=()=>{resetPtr();dirty=true};
+  audio=new Audio(URL.createObjectURL(blob));audio.preload='auto';audio.load();
+  want=cur;['loadedmetadata','loadeddata','canplay','playing','timeupdate'].forEach(ev=>audio.addEventListener(ev,()=>{fixSeek();dirty=true}));
+  audio.onplay=()=>{playing=true;resetPtr();ui()};audio.onpause=()=>{playing=false;ui()};audio.onseeked=()=>{fixSeek();resetPtr();dirty=true};
   clickOn=!/click/i.test(name||'');
   $('loadTxt').textContent=label;
 }

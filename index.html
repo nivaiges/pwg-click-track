@@ -3,6 +3,15 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PWG 2027 click track: ending</title>
 <meta name="claude:search" content="A click track visualizer for the ending section of a colorguard show. Counts scroll past a now line like a rhythm game, with and/a subdivisions and a tempo line that is solid when speeding up and dashed when slowing down. Load the song, play it, and drag the lane to scrub. Also called a count sheet player or sing-along count track.">
+<meta property="og:title" content="Ending click track · PWG 2027">
+<meta property="og:description" content="Counts, clicks and tempo for the ending section, synced to the Dec 17 click track.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://nivaiges.github.io/pwg-click-track/">
+<meta property="og:image" content="https://nivaiges.github.io/pwg-click-track/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://nivaiges.github.io/pwg-click-track/preview.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -60,8 +69,8 @@ h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
 </div>
 <canvas id="lane" aria-label="Scrolling counts with the tempo line above them"></canvas>
 <div class="kar"><div id="ktok"></div></div>
-<div class="lg"><span><i style="background:#E8A317"></i>Not labeled on whiteboard, but the click is audible</span><span><i style="background:#D85A30"></i>On whiteboard, but not in the click track</span></div>
-<p class="upd">Last updated Dec 20, 2026, 12:42 AM ET · Synced to the Dec 17 click track (v2)</p>
+<div class="lg"><span><svg width="22" height="10" aria-hidden="true" style="vertical-align:0;margin-right:6px"><line x1="1" y1="5" x2="21" y2="5" stroke="#1a5fd6" stroke-width="3" stroke-linecap="round"/></svg>Tempo speeding up</span><span><svg width="22" height="10" aria-hidden="true" style="vertical-align:0;margin-right:6px"><line x1="1" y1="5" x2="21" y2="5" stroke="#1a5fd6" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 4"/></svg>Tempo slowing down</span><span><i style="background:#E8A317"></i>Not labeled on whiteboard, but the click is audible</span><span><i style="background:#D85A30"></i>On whiteboard, but not in the click track</span></div>
+<p class="upd">Last updated Dec 20, 2026, 12:48 AM ET · Synced to the Dec 17 click track (v2)</p>
 </div>
 
 <script>
@@ -206,11 +215,6 @@ function drawLane(t){
   // now line + current tempo marker
   g.strokeStyle=C.blue;g.lineWidth=2;g.beginPath();g.moveTo(nx,0);g.lineTo(nx,H);g.stroke();
   const ci=beatAt(t);if(ci>=0&&ci<beats.length-1){const a=beats[ci],b=beats[ci+1],v=a.bpm+(b.bpm-a.bpm)*Math.min(1,(t-a.t)/a.d);g.fillStyle='#fff';g.strokeStyle=C.blue;g.lineWidth=3;g.beginPath();g.arc(nx,ty(v),6,0,7);g.fill();g.stroke()}
-  // legend (drawn last so it sits on top)
-  g.fillStyle='rgba(255,255,255,.9)';g.beginPath();g.roundRect?g.roundRect(8,8,150,22,11):g.rect(8,8,150,22);g.fill();
-  g.lineWidth=3;g.strokeStyle=C.blue;g.beginPath();g.moveTo(18,19);g.lineTo(40,19);g.stroke();
-  g.setLineDash([6,5]);g.beginPath();g.moveTo(84,19);g.lineTo(106,19);g.stroke();g.setLineDash([]);
-  g.font='600 12px Barlow';g.fillStyle=C.ink;g.fillText('faster',45,23);g.fillText('slower',111,23);
 }
 
 /* readouts + sing-along text */

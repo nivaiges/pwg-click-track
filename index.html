@@ -56,8 +56,10 @@ h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
 #qPad strong{font:700 60px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em}
 #qPad small{font-size:15px;opacity:.9}
 .qbar{width:70%;height:6px;background:rgba(255,255,255,.3);border-radius:3px;margin-top:14px}.qbar i{display:block;height:100%;width:0;background:#fff;border-radius:3px}
-.qopen{position:absolute;right:10px;bottom:10px;min-height:36px;padding:0 14px;border-radius:999px;border:2px solid var(--blue);background:#fff;color:var(--blue);font-weight:600;font-size:14px}
-body.quizzing .qopen{display:none}
+.qbtns{display:flex;justify-content:flex-end;margin-top:8px}
+#qEnd{display:none}body.quizzing #qEnd{display:inline-flex;align-items:center;background:var(--blue);color:#fff}
+.qopen{min-height:40px;padding:0 14px;border-radius:999px;border:2px solid var(--blue);background:#fff;color:var(--blue);font-weight:600;font-size:14px}
+body.quizzing #qOpen{display:none}
 .modal{position:fixed;inset:0;z-index:50;background:rgba(14,26,51,.45);display:flex;align-items:center;justify-content:center;padding:16px}
 .modal[hidden]{display:none}
 .card{background:#fff;border-radius:18px;width:100%;max-width:560px;max-height:calc(100vh - 32px);overflow:auto;padding:18px 18px 20px}
@@ -98,8 +100,8 @@ body.quizzing .tp{opacity:.35;pointer-events:none}
   <div class="tbox"><span>Song time</span><b id="rTime">4:15.0</b><span>min:sec</span></div>
 </div>
 <div class="lane"><canvas id="lane" aria-label="Scrolling counts with the tempo line above them"></canvas>
-<button id="qOpen" class="qopen" type="button">Take the quiz</button>
 <div id="qPad" role="button" tabindex="0" aria-label="Tap on every click"><strong>TAP</strong><small id="qPadInfo">Tap on every click you'd hear</small><div class="qbar"><i id="qBar"></i></div></div></div>
+<div class="qbtns"><button id="qOpen" class="qopen" type="button">Take the quiz</button><button id="qEnd" class="qopen" type="button">End quiz</button></div>
 <div class="kar"><div id="ktok"></div></div>
 <div class="lg"><span><svg width="22" height="10" aria-hidden="true" style="vertical-align:0;margin-right:6px"><line x1="1" y1="5" x2="21" y2="5" stroke="#1a5fd6" stroke-width="3" stroke-linecap="round"/></svg>Tempo speeding up</span><span><svg width="22" height="10" aria-hidden="true" style="vertical-align:0;margin-right:6px"><line x1="1" y1="5" x2="21" y2="5" stroke="#1a5fd6" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 4"/></svg>Tempo slowing down</span><span><i style="background:#E8A317"></i>Not labeled on whiteboard, but the click is audible</span><span><i style="background:#D85A30"></i>On whiteboard, but not in the click track</span></div>
 <p class="note">Phrase 11 may not be shown exactly right. The click track only clicks on counts 1, 4, 6, 8 and 9, so the other counts are estimated between those clicks.</p>
@@ -125,7 +127,7 @@ body.quizzing .tp{opacity:.35;pointer-events:none}
   </div>
   <div class="qrow"><button id="qStart" class="qbtn" type="button">Start quiz</button><button id="qReview" class="qbtn ghost" type="button" hidden>Review taps</button><button id="qExit" class="qlink" type="button" hidden>Exit quiz</button></div>
 </div></div>
-<p class="upd">Last updated Dec 20, 2026, 1:15 AM ET · Synced to the Dec 17 click track (v2)</p>
+<p class="upd">Last updated Dec 20, 2026, 1:20 AM ET · Synced to the Dec 17 click track (v2)</p>
 </div>
 
 <script>
@@ -313,7 +315,7 @@ const P11CLICK=[0,3,5,7,8];
 const CLICKS=(()=>{const c=[];beats.forEach(b=>{const last=b.p===phrases.length-1;if(!last||P11CLICK.includes(b.k))c.push(b.t);b.subs.forEach((s,j)=>{if(b.fl[j]!=='m')c.push(subT(b,j))})});c.push(NEXT1);return c.sort((a,b)=>a-b)})();
 let qTaps=[],qRes=null;
 const NCOUNT=beats.filter(b=>b.p!==phrases.length-1||P11CLICK.includes(b.k)).length;
-$('qN').textContent=CLICKS.length;$('qNL').textContent=`clicks to tap (${NCOUNT} counts, ${CLICKS.length-NCOUNT-1} and/a's, next 1)`;
+const QNL=`clicks to tap (${NCOUNT} counts, ${CLICKS.length-NCOUNT-1} and/a's, next 1)`;$('qN').textContent=CLICKS.length;$('qNL').textContent=QNL;
 const openQ=()=>{$('qModal').hidden=false;document.body.style.overflow='hidden'},closeQ=()=>{$('qModal').hidden=true;document.body.style.overflow=''};
 $('qOpen').onclick=()=>{if(playing)pause();openQ()};$('qClose').onclick=closeQ;
 $('qModal').addEventListener('click',e=>{if(e.target===$('qModal'))closeQ()});
@@ -331,30 +333,31 @@ function startQuiz(){
   document.body.classList.add('quizzing');$('qPad').classList.add('on');$('qPadInfo').textContent="Tap on every click you'd hear";$('qBar').style.width='0';
   useAudio(qAudio,START);clickOn=false;$('lane').scrollIntoView({behavior:'smooth',block:'center'});play();
 }
-function scoreQuiz(){
-  const taps=qTaps.filter(t=>t>=START&&t<=QZ.end),pairs=[];
-  CLICKS.forEach((c,i)=>taps.forEach((t,j)=>{const e=t-c;if(Math.abs(e)<=QZ.r)pairs.push([Math.abs(e),i,j])}));
-  pairs.sort((a,b)=>a[0]-b[0]);const ci=CLICKS.map(()=>null),tj=taps.map(()=>null);
+function scoreQuiz(limit){
+  const CL=CLICKS.filter(c=>c<=limit),taps=qTaps.filter(t=>t>=START&&t<=QZ.end),pairs=[];
+  CL.forEach((c,i)=>taps.forEach((t,j)=>{const e=t-c;if(Math.abs(e)<=QZ.r)pairs.push([Math.abs(e),i,j])}));
+  pairs.sort((a,b)=>a[0]-b[0]);const ci=CL.map(()=>null),tj=taps.map(()=>null);
   pairs.forEach(([a,i,j])=>{if(ci[i]==null&&tj[j]==null){ci[i]=j;tj[j]=i}});
-  const clicks=CLICKS.map((c,i)=>{const j=ci[i];if(j==null)return{c,miss:true};const e=taps[j]-c,a=Math.abs(e);return{c,t:taps[j],e,cls:a<=QZ.g?'g':a<=QZ.y?'y':'r'}});
+  const clicks=CL.map((c,i)=>{const j=ci[i];if(j==null)return{c,miss:true};const e=taps[j]-c,a=Math.abs(e);return{c,t:taps[j],e,cls:a<=QZ.g?'g':a<=QZ.y?'y':'r'}});
   const extras=taps.filter((t,j)=>tj[j]==null);
   const cnt=k=>clicks.filter(r=>r.cls===k).length,G=cnt('g'),Y=cnt('y'),R=cnt('r'),M=clicks.filter(r=>r.miss).length;
   const es=clicks.filter(r=>!r.miss).map(r=>r.e),avg=es.length?es.reduce((a,b)=>a+b,0)/es.length:0;
-  return{clicks,extras,N:CLICKS.length,T:taps.length,G,Y,R,M,X:extras.length,avg,pct:Math.round((G+0.5*Y)/CLICKS.length*100)};
+  return{clicks,extras,N:CL.length,T:taps.length,G,Y,R,M,X:extras.length,avg,pct:CL.length?Math.round((G+0.5*Y)/CL.length*100):0};
 }
-function finishQuiz(){
-  pause();mode='review';$('qPad').classList.remove('on');document.body.classList.remove('quizzing');
-  qRes=scoreQuiz();const r=qRes;
+function finishQuiz(early){
+  const endT=now();pause();mode='review';$('qPad').classList.remove('on');document.body.classList.remove('quizzing');
+  qRes=scoreQuiz(early?endT:Infinity);const r=qRes;
+  $('qNL').textContent=early?`clicks reached (ended early at ${fmt(endT)})`:QNL;
   $('qPct').textContent=r.pct+'%';$('qN').textContent=r.N;$('qT').textContent=r.T;$('qG').textContent=r.G;$('qY').textContent=r.Y;$('qR').textContent=r.R;$('qM').textContent=r.M;$('qX').textContent=r.X;
   const ms=Math.round(Math.abs(r.avg)*1000);$('qAvg').textContent=ms+' ms';$('qAvgL').textContent=ms<10?'average timing: right on':r.avg>0?'average timing: late':'average timing: early';
   $('qStart').textContent='Try again';$('qReview').hidden=false;$('qExit').hidden=false;$('qRevHelp').hidden=false;$('qOpen').textContent='Quiz results';
   clickOn=true;seek(START);openQ();dirty=true;
 }
-$('qStart').onclick=startQuiz;$('qReview').onclick=()=>{closeQ();$('lane').scrollIntoView({behavior:'smooth',block:'center'})};
+$('qStart').onclick=startQuiz;$('qEnd').onclick=()=>{if(mode==='quiz')finishQuiz(true)};$('qReview').onclick=()=>{closeQ();$('lane').scrollIntoView({behavior:'smooth',block:'center'})};
 $('qExit').onclick=()=>{mode='main';qRes=null;$('qPad').classList.remove('on');document.body.classList.remove('quizzing');useAudio(mainAudio,START);clickOn=mainAudio?mainClick:true;closeQ();
-  ['qPct','qT','qG','qY','qR','qM','qX','qAvg'].forEach(i=>$(i).textContent='–');$('qAvgL').textContent='average timing';$('qStart').textContent='Start quiz';$('qReview').hidden=true;$('qExit').hidden=true;$('qRevHelp').hidden=true;$('qOpen').textContent='Take the quiz';dirty=true};
+  ['qPct','qT','qG','qY','qR','qM','qX','qAvg'].forEach(i=>$(i).textContent='–');$('qN').textContent=CLICKS.length;$('qNL').textContent=QNL;$('qAvgL').textContent='average timing';$('qStart').textContent='Start quiz';$('qReview').hidden=true;$('qExit').hidden=true;$('qRevHelp').hidden=true;$('qOpen').textContent='Take the quiz';dirty=true};
 function frame(){
-  if(mode==='quiz'){const t=now();$('qBar').style.width=Math.min(100,Math.max(0,(t-START)/(QZ.end-START)*100))+'%';if(t>=QZ.end)finishQuiz()}
+  if(mode==='quiz'){const t=now();$('qBar').style.width=Math.min(100,Math.max(0,(t-START)/(QZ.end-START)*100))+'%';if(t>=QZ.end)finishQuiz(false)}
   if(playing||dirty){const t=now();drawLane(t);update(t);dirty=false}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 }

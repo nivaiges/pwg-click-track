@@ -17,7 +17,7 @@ header{padding:20px 0 12px;display:flex;flex-wrap:wrap;gap:12px;align-items:cent
 h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
 .load{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--blue);color:var(--blue);font-weight:600;cursor:pointer}
 .load:focus-within{outline:2px solid var(--blue);outline-offset:2px}
-.load input{position:absolute;opacity:0;width:1px;height:1px}
+.load input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
 .read{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:12px;align-items:center;padding:4px 0 12px}
 .tp{display:flex;align-items:center;gap:8px}
 #restart{width:44px;height:44px;border-radius:50%;border:2px solid var(--blue);background:#fff;color:var(--blue);font-size:22px;line-height:1}
@@ -49,7 +49,7 @@ h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
 <div class="wrap">
 <header>
   <div class="ttl"><h1>Ending click track</h1></div>
-  <label class="load"><span id="loadTxt">Add soundtrack</span><input type="file" id="file" accept="audio/*"></label>
+  <label class="load"><span id="loadTxt">Add soundtrack</span><input type="file" id="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.aif,.aiff,.caf"></label>
 </header>
 <div class="read">
   <span class="tp"><button id="restart" type="button" aria-label="Restart">↺</button><button id="prev" class="sk" type="button" aria-label="Previous phrase">«</button><button id="play" type="button" aria-label="Play">▶</button><button id="next" class="sk" type="button" aria-label="Next phrase">»</button></span>
@@ -61,7 +61,7 @@ h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
 <canvas id="lane" aria-label="Scrolling counts with the tempo line above them"></canvas>
 <div class="kar"><div id="ktok"></div></div>
 <div class="lg"><span><i style="background:#E8A317"></i>Not labeled on whiteboard, but the click is audible</span><span><i style="background:#D85A30"></i>On whiteboard, but not in the click track</span></div>
-<p class="upd">Last updated Dec 20, 2026, 12:22 AM ET · Synced to the Dec 17 click track (v2)</p>
+<p class="upd">Last updated Dec 20, 2026, 12:25 AM ET · Synced to the Dec 17 click track (v2)</p>
 </div>
 
 <script>
@@ -146,7 +146,7 @@ function loadTrack(blob,name,label){
 $('file').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
   loadTrack(f,f.name,'Saving…');
-  try{await DB.put('track',{name:f.name,blob:f});$('loadTxt').textContent='Soundtrack saved ✓'}
+  try{await Promise.race([DB.put('track',{name:f.name,blob:f}),new Promise((_,rej)=>setTimeout(()=>rej('timeout'),20000))]);$('loadTxt').textContent='Soundtrack saved ✓'}
   catch(err){$('loadTxt').textContent='Soundtrack added (not saved)'}
 };
 try{DB.get('track').then(v=>{if(v&&v.blob&&!audio)loadTrack(v.blob,v.name,'Soundtrack saved ✓')}).catch(()=>{})}catch(e){}

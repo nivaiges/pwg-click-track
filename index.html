@@ -56,9 +56,18 @@ h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
 #qPad strong{font:700 60px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em}
 #qPad small{font-size:15px;opacity:.9}
 .qbar{width:70%;height:6px;background:rgba(255,255,255,.3);border-radius:3px;margin-top:14px}.qbar i{display:block;height:100%;width:0;background:#fff;border-radius:3px}
-.qz{border-top:1px solid var(--line);margin-top:28px;padding-top:18px}
-.qz h2{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin:0 0 6px}
-.qz p{color:var(--mute);margin:0 0 12px;max-width:68ch;font-size:15px}
+.qopen{position:absolute;right:10px;bottom:10px;min-height:36px;padding:0 14px;border-radius:999px;border:2px solid var(--blue);background:#fff;color:var(--blue);font-weight:600;font-size:14px}
+body.quizzing .qopen{display:none}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(14,26,51,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.modal[hidden]{display:none}
+.card{background:#fff;border-radius:18px;width:100%;max-width:560px;max-height:calc(100vh - 32px);overflow:auto;padding:18px 18px 20px}
+.qhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card h2{font:700 28px/1.1 "Barlow Condensed",sans-serif;margin:0}
+.qx{width:44px;height:44px;border:0;border-radius:50%;background:var(--soft);color:var(--ink);font-size:18px}
+.card p{color:var(--mute);margin:8px 0 12px;font-size:15px}
+.qbtn.ghost{background:var(--soft);color:var(--blue)}
+.qgrid{margin-bottom:4px}
+@media(max-width:560px){.modal{align-items:flex-end;padding:0}.card{border-radius:18px 18px 0 0;max-height:92vh}.qgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .qrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .qbtn{min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--blue);color:#fff;font-weight:600}
 .qlink{min-height:44px;border:0;background:none;color:var(--blue);font-weight:600;text-decoration:underline}
@@ -78,7 +87,7 @@ body.quizzing .tp{opacity:.35;pointer-events:none}
 </style></head><body>
 <div class="wrap">
 <header>
-  <div class="ttl"><h1 id="ttl">Whiteboard click track</h1></div>
+  <div class="ttl"><h1>Whiteboard click track</h1></div>
   <label class="load"><span id="loadTxt">Add soundtrack</span><input type="file" id="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.aif,.aiff,.caf"></label>
 </header>
 <div class="read" id="read">
@@ -89,32 +98,34 @@ body.quizzing .tp{opacity:.35;pointer-events:none}
   <div class="tbox"><span>Song time</span><b id="rTime">4:15.0</b><span>min:sec</span></div>
 </div>
 <div class="lane"><canvas id="lane" aria-label="Scrolling counts with the tempo line above them"></canvas>
+<button id="qOpen" class="qopen" type="button">Take the quiz</button>
 <div id="qPad" role="button" tabindex="0" aria-label="Tap on every click"><strong>TAP</strong><small id="qPadInfo">Tap on every click you'd hear</small><div class="qbar"><i id="qBar"></i></div></div></div>
 <div class="kar"><div id="ktok"></div></div>
 <div class="lg"><span><svg width="22" height="10" aria-hidden="true" style="vertical-align:0;margin-right:6px"><line x1="1" y1="5" x2="21" y2="5" stroke="#1a5fd6" stroke-width="3" stroke-linecap="round"/></svg>Tempo speeding up</span><span><svg width="22" height="10" aria-hidden="true" style="vertical-align:0;margin-right:6px"><line x1="1" y1="5" x2="21" y2="5" stroke="#1a5fd6" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 4"/></svg>Tempo slowing down</span><span><i style="background:#E8A317"></i>Not labeled on whiteboard, but the click is audible</span><span><i style="background:#D85A30"></i>On whiteboard, but not in the click track</span></div>
 <p class="note">Phrase 11 may not be shown exactly right. The click track only clicks on counts 1, 4, 6, 8 and 9, so the other counts are estimated between those clicks.</p>
-<section id="quiz" class="qz" hidden>
-  <h2>Click quiz</h2>
-  <p>Add the soundtrack <b>without clicks</b>, press Start, and tap the big blue button on every click you'd hear in the click track (counts and and/a's). The counts are hidden while you play. You'll get a score at the end, then you can scrub through to see every tap.</p>
-  <div class="qrow"><label class="load"><span id="qLoadTxt">Add soundtrack (no clicks)</span><input type="file" id="qfile" accept="audio/*,.wav,.mp3,.m4a,.aac,.aif,.aiff,.caf"></label><button id="qStart" class="qbtn" type="button">Start quiz</button><button id="qExit" class="qlink" type="button">Exit quiz</button></div>
+<div id="qModal" class="modal" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="qH">
+  <div class="qhead"><h2 id="qH">Click quiz</h2><button id="qClose" class="qx" type="button" aria-label="Close">✕</button></div>
+  <p>Play the whiteboard section without clicks and tap on every click you'd hear (counts and and/a's). The counts are hidden while you play.</p>
+  <div class="qrow"><label class="load"><span id="qLoadTxt">Add soundtrack (no clicks)</span><input type="file" id="qfile" accept="audio/*,.wav,.mp3,.m4a,.aac,.aif,.aiff,.caf"></label></div>
   <p id="qMsg" class="qmsg"></p>
-  <div id="qRes" hidden>
-    <div class="qscore"><b id="qPct">0%</b><span>accuracy</span></div>
+  <div id="qRes">
+    <div class="qscore"><b id="qPct">–</b><span>accuracy</span></div>
     <div class="qgrid">
-      <div><b id="qN">0</b><span>clicks in the section</span></div>
-      <div><b id="qT">0</b><span>taps</span></div>
-      <div><b id="qG" class="cg">0</b><span>on the click (within 60 ms)</span></div>
-      <div><b id="qY" class="cy">0</b><span>close (within 130 ms)</span></div>
-      <div><b id="qR" class="cr">0</b><span>off (within 250 ms)</span></div>
-      <div><b id="qM">0</b><span>missed clicks</span></div>
-      <div><b id="qX">0</b><span>extra taps</span></div>
-      <div><b id="qAvg">0 ms</b><span id="qAvgL">average timing</span></div>
+      <div><b id="qN">0</b><span id="qNL">clicks to tap</span></div>
+      <div><b id="qT">–</b><span>your taps</span></div>
+      <div><b id="qG" class="cg">–</b><span>on the click (within 60 ms)</span></div>
+      <div><b id="qY" class="cy">–</b><span>close (within 130 ms)</span></div>
+      <div><b id="qR" class="cr">–</b><span>off (within 250 ms)</span></div>
+      <div><b id="qM">–</b><span>missed clicks</span></div>
+      <div><b id="qX">–</b><span>extra taps</span></div>
+      <div><b id="qAvg">–</b><span id="qAvgL">average timing</span></div>
     </div>
-    <p class="qmsg">Accuracy = (on the click + half of close) ÷ clicks in the section. Drag the lane or press play to see each tap: the grey tick is the real click, the dot is your tap. A hollow red ring is a missed click; a small red dot is an extra tap.</p>
-    <div class="qrow"><button id="qAgain" class="qbtn" type="button">Try again</button></div>
+    <p class="qmsg">Accuracy = (on the click + half of close) ÷ clicks to tap.</p>
+    <p id="qRevHelp" class="qmsg" hidden>In review, the grey tick is the real click and the dot is your tap. A hollow red ring is a missed click; a small red dot is an extra tap.</p>
   </div>
-</section>
-<p class="upd">Last updated Dec 20, 2026, 1:20 AM ET · Synced to the Dec 17 click track (v2)</p>
+  <div class="qrow"><button id="qStart" class="qbtn" type="button">Start quiz</button><button id="qReview" class="qbtn ghost" type="button" hidden>Review taps</button><button id="qExit" class="qlink" type="button" hidden>Exit quiz</button></div>
+</div></div>
+<p class="upd">Last updated Dec 20, 2026, 1:15 AM ET · Synced to the Dec 17 click track (v2)</p>
 </div>
 
 <script>
@@ -300,8 +311,13 @@ document.fonts?.ready.then(()=>dirty=true);
 const QZ={g:0.06,y:0.13,r:0.25,end:313.6};
 const P11CLICK=[0,3,5,7,8];
 const CLICKS=(()=>{const c=[];beats.forEach(b=>{const last=b.p===phrases.length-1;if(!last||P11CLICK.includes(b.k))c.push(b.t);b.subs.forEach((s,j)=>{if(b.fl[j]!=='m')c.push(subT(b,j))})});c.push(NEXT1);return c.sort((a,b)=>a-b)})();
-let qTaps=[],qRes=null,ttlTaps=[];
-$('ttl').addEventListener('click',()=>{const n=Date.now();ttlTaps=ttlTaps.filter(x=>n-x<4000);ttlTaps.push(n);if(ttlTaps.length>=5){ttlTaps=[];$('quiz').hidden=false;$('quiz').scrollIntoView({behavior:'smooth',block:'start'})}});
+let qTaps=[],qRes=null;
+const NCOUNT=beats.filter(b=>b.p!==phrases.length-1||P11CLICK.includes(b.k)).length;
+$('qN').textContent=CLICKS.length;$('qNL').textContent=`clicks to tap (${NCOUNT} counts, ${CLICKS.length-NCOUNT-1} and/a's, next 1)`;
+const openQ=()=>{$('qModal').hidden=false;document.body.style.overflow='hidden'},closeQ=()=>{$('qModal').hidden=true;document.body.style.overflow=''};
+$('qOpen').onclick=()=>{if(playing)pause();openQ()};$('qClose').onclick=closeQ;
+$('qModal').addEventListener('click',e=>{if(e.target===$('qModal'))closeQ()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('qModal').hidden)closeQ()});
 const qMsg=s=>$('qMsg').textContent=s;
 function setQAudio(blob,name,label){if(qAudio){qAudio.pause();URL.revokeObjectURL(qAudio.src)}qAudio=makeAudio(blob);$('qLoadTxt').textContent=label;qMsg(/click/i.test(name||'')?'Heads up: this file name says "click". The quiz needs the version without clicks.':'')}
 $('qfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;setQAudio(f,f.name,'Saving…');
@@ -311,7 +327,7 @@ function qTap(){if(mode!=='quiz'||!playing)return;qTaps.push(now());const pd=$('
 $('qPad').addEventListener('pointerdown',e=>{e.preventDefault();qTap()});
 function startQuiz(){
   if(!qAudio){qMsg('Add the soundtrack without clicks first.');return}
-  ensureCtx();mode='quiz';qTaps=[];qRes=null;$('qRes').hidden=true;qMsg('');
+  ensureCtx();mode='quiz';qTaps=[];qRes=null;qMsg('');closeQ();
   document.body.classList.add('quizzing');$('qPad').classList.add('on');$('qPadInfo').textContent="Tap on every click you'd hear";$('qBar').style.width='0';
   useAudio(qAudio,START);clickOn=false;$('lane').scrollIntoView({behavior:'smooth',block:'center'});play();
 }
@@ -331,10 +347,12 @@ function finishQuiz(){
   qRes=scoreQuiz();const r=qRes;
   $('qPct').textContent=r.pct+'%';$('qN').textContent=r.N;$('qT').textContent=r.T;$('qG').textContent=r.G;$('qY').textContent=r.Y;$('qR').textContent=r.R;$('qM').textContent=r.M;$('qX').textContent=r.X;
   const ms=Math.round(Math.abs(r.avg)*1000);$('qAvg').textContent=ms+' ms';$('qAvgL').textContent=ms<10?'average timing: right on':r.avg>0?'average timing: late':'average timing: early';
-  $('qRes').hidden=false;clickOn=true;seek(START);$('quiz').scrollIntoView({behavior:'smooth',block:'start'});dirty=true;
+  $('qStart').textContent='Try again';$('qReview').hidden=false;$('qExit').hidden=false;$('qRevHelp').hidden=false;$('qOpen').textContent='Quiz results';
+  clickOn=true;seek(START);openQ();dirty=true;
 }
-$('qStart').onclick=startQuiz;$('qAgain').onclick=startQuiz;
-$('qExit').onclick=()=>{mode='main';qRes=null;$('qPad').classList.remove('on');document.body.classList.remove('quizzing');$('qRes').hidden=true;useAudio(mainAudio,START);clickOn=mainAudio?mainClick:true;$('quiz').hidden=true;scrollTo({top:0,behavior:'smooth'})};
+$('qStart').onclick=startQuiz;$('qReview').onclick=()=>{closeQ();$('lane').scrollIntoView({behavior:'smooth',block:'center'})};
+$('qExit').onclick=()=>{mode='main';qRes=null;$('qPad').classList.remove('on');document.body.classList.remove('quizzing');useAudio(mainAudio,START);clickOn=mainAudio?mainClick:true;closeQ();
+  ['qPct','qT','qG','qY','qR','qM','qX','qAvg'].forEach(i=>$(i).textContent='–');$('qAvgL').textContent='average timing';$('qStart').textContent='Start quiz';$('qReview').hidden=true;$('qExit').hidden=true;$('qRevHelp').hidden=true;$('qOpen').textContent='Take the quiz';dirty=true};
 function frame(){
   if(mode==='quiz'){const t=now();$('qBar').style.width=Math.min(100,Math.max(0,(t-START)/(QZ.end-START)*100))+'%';if(t>=QZ.end)finishQuiz()}
   if(playing||dirty){const t=now();drawLane(t);update(t);dirty=false}requestAnimationFrame(frame)}

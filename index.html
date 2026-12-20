@@ -61,7 +61,7 @@ h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
 <canvas id="lane" aria-label="Scrolling counts with the tempo line above them"></canvas>
 <div class="kar"><div id="ktok"></div></div>
 <div class="lg"><span><i style="background:#E8A317"></i>Not labeled on whiteboard, but the click is audible</span><span><i style="background:#D85A30"></i>On whiteboard, but not in the click track</span></div>
-<p class="upd">Last updated Dec 20, 2026, 12:32 AM ET · Synced to the Dec 17 click track (v2)</p>
+<p class="upd">Last updated Dec 20, 2026, 12:36 AM ET · Synced to the Dec 17 click track (v2)</p>
 </div>
 
 <script>
@@ -174,7 +174,7 @@ function drawLane(t){
   const cv=$('lane'),W=cv.clientWidth,H=250,dpr=window.devicePixelRatio||1;if(!W)return;
   if(cv.width!==Math.round(W*dpr)||cv.height!==H*dpr){cv.width=Math.round(W*dpr);cv.height=H*dpr}
   const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
-  const span=W<500?7:10,nx=Math.round(W*0.2),pps=W/span,t0=t-nx/pps,t1=t+(W-nx)/pps,X=s=>nx+(s-t)*pps;
+  const sm=W<500,R=sm?10:14,FS=sm?'700 14px "Barlow Condensed",sans-serif':'700 17px "Barlow Condensed",sans-serif',span=sm?7:10,nx=Math.round(W*0.2),pps=W/span,t0=t-nx/pps,t1=t+(W-nx)/pps,X=s=>nx+(s-t)*pps;
   const TT=14,TB=96,ty=v=>TB-Math.max(0,(v-LO)/(HI-LO))*(TB-TT),CY=165;
   const i0=Math.max(0,beatAt(t0)-1),i1=Math.min(beats.length-1,beatAt(t1)+2);
   // tempo: soft fill + bold line, solid when speeding up, dashed when slowing
@@ -188,10 +188,10 @@ function drawLane(t){
   for(let i=i0;i<=i1;i++){
     const b=beats[i],x=X(b.t),past=b.t<t-0.001;g.globalAlpha=past?0.4:1;
     if(b.k===0){g.strokeStyle=C.ink;g.lineWidth=2;g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();g.fillStyle=C.ink;g.font='700 15px "Barlow Condensed",sans-serif';g.fillText('Phrase '+(b.p+1)+' · '+phrases[b.p].n,x+6,H-10)}
-    g.beginPath();g.arc(x,CY,15,0,7);g.fillStyle=b.acc?C.blue:C.ink;g.fill();
-    g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.font='700 18px "Barlow Condensed",sans-serif';g.fillText(b.c,x,CY+1);g.textBaseline='alphabetic';g.textAlign='left';
+    g.beginPath();g.arc(x,CY,R,0,7);g.fillStyle=b.acc?C.blue:C.ink;g.fill();
+    g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.font=FS;g.fillText(b.c,x,CY+1);g.textBaseline='alphabetic';g.textAlign='left';
     g.globalAlpha=1;
-    const dt=t-b.t;if(dt>=0&&dt<0.18){g.globalAlpha=1-dt/0.18;g.strokeStyle=C.blue;g.lineWidth=3;g.beginPath();g.arc(x,CY,24,0,7);g.stroke();g.globalAlpha=1}
+    const dt=t-b.t;if(dt>=0&&dt<0.18){g.globalAlpha=1-dt/0.18;g.strokeStyle=C.blue;g.lineWidth=3;g.beginPath();g.arc(x,CY,R+7,0,7);g.stroke();g.globalAlpha=1}
   }
   // and/a marks drawn on top of the count circles
   for(let i=i0;i<=i1;i++){const b=beats[i];g.globalAlpha=b.t<t-0.001?0.4:1;
@@ -200,8 +200,8 @@ function drawLane(t){
   g.globalAlpha=1;
   // next section's 1
   {const x=X(NEXT1);if(x>-40&&x<W+40){g.globalAlpha=NEXT1<t?0.4:1;g.strokeStyle=C.ink;g.lineWidth=2;g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();
-   g.beginPath();g.arc(x,CY,15,0,7);g.fillStyle='#fff';g.fill();g.strokeStyle=C.blue;g.lineWidth=3;g.stroke();
-   g.textAlign='center';g.textBaseline='middle';g.fillStyle=C.blue;g.font='700 18px "Barlow Condensed",sans-serif';g.fillText('1',x,CY+1);g.textBaseline='alphabetic';g.textAlign='left';
+   g.beginPath();g.arc(x,CY,R,0,7);g.fillStyle='#fff';g.fill();g.strokeStyle=C.blue;g.lineWidth=3;g.stroke();
+   g.textAlign='center';g.textBaseline='middle';g.fillStyle=C.blue;g.font=FS;g.fillText('1',x,CY+1);g.textBaseline='alphabetic';g.textAlign='left';
    g.fillStyle=C.ink;g.font='700 15px "Barlow Condensed",sans-serif';if(x+100>W){g.textAlign='right';g.fillText('Next section',x-6,H-10);g.textAlign='left'}else g.fillText('Next section',x+6,H-10);g.globalAlpha=1}}
   // now line + current tempo marker
   g.strokeStyle=C.blue;g.lineWidth=2;g.beginPath();g.moveTo(nx,0);g.lineTo(nx,H);g.stroke();

@@ -1,6 +1,6 @@
-# PWG 2027 click track: ending
+# PWG 2027 whiteboard click track
 
-A count-by-count click track visualizer for the ending (whiteboard) section of the PWG 2027 show, starting at 4:17.5.
+A count-by-count click track visualizer for the whiteboard section of the PWG 2027 show, starting at 4:17.5.
 
 Open the GitHub Pages site, tap **Add soundtrack** and choose the show audio from your phone, then press play. The song file stays on your device and is not part of this repo.
 

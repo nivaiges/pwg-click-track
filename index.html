@@ -35,6 +35,8 @@ h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
 #ktok span{padding:0 7px;border-radius:8px}
 #ktok span.a{color:var(--blue);box-shadow:inset 0 -3px var(--blue)}
 #ktok span.past{opacity:.35}
+#ktok b{font-weight:inherit}#ktok .fx{color:#C98A0B}#ktok .fm{color:#D85A30}#ktok span.now b{color:#fff;text-decoration:underline}
+.lg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:10px}.lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
 #ktok span.now{background:var(--blue);color:#fff;box-shadow:none;opacity:1}
 .sw{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:999px;background:var(--soft);color:var(--blue);font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap}
 .ttl{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
@@ -46,7 +48,7 @@ h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
 </style></head><body>
 <div class="wrap">
 <header>
-  <div class="ttl"><h1>Ending click track</h1><a class="sw" href="test.html">Test page →</a></div>
+  <div class="ttl"><h1>Ending click track</h1></div>
   <label class="load"><span id="loadTxt">Add soundtrack</span><input type="file" id="file" accept="audio/*"></label>
 </header>
 <div class="read">
@@ -58,7 +60,8 @@ h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
 </div>
 <canvas id="lane" aria-label="Scrolling counts with the tempo line above them"></canvas>
 <div class="kar"><div id="ktok"></div></div>
-<p class="upd">Last updated Dec 20, 2026, 12:12 AM ET · Synced to the Dec 17 click track (v2)</p>
+<div class="lg"><span><i style="background:#E8A317"></i>Not labeled on whiteboard, but the click is audible</span><span><i style="background:#D85A30"></i>On whiteboard, but not in the click track</span></div>
+<p class="upd">Last updated Dec 20, 2026, 12:22 AM ET · Synced to the Dec 17 click track (v2)</p>
 </div>
 
 <script>
@@ -73,7 +76,7 @@ const T=[
  [276.577,[]],[277.231,[277.688]],[278.085,[]],[278.609,[]],[279.161,[]],[279.661,[]],
  [280.244,[280.560]],[280.848,[281.161]],[281.411,[]],[281.877,[]],[282.394,[]],[283.003,[]],
  [283.588,[]],[284.259,[284.599]],[284.911,[]],[285.509,[]],[286.015,[286.348]],[286.706,[286.974,287.224]],
- [287.494,[287.902]],[288.286,[288.661]],[288.994,[289.234,289.463,289.712,289.953]],[290.286,[290.566]],[290.869,[]],[291.499,[]],
+ [287.494,[287.902]],[288.286,[288.661]],[288.994,[289.234,289.463,289.712,289.953]],[290.286,[290.566]],[290.869,[291.182]],[291.499,[]],
  [292.161,[]],[292.786,[293.224,293.703]],[294.140,[]],[294.744,[]],[295.354,[295.707]],[296.098,[296.536]],
  [297.036,[]],[297.598,[]],[298.175,[298.536,298.911]],[299.265,[]],[299.760,[]],[300.338,[]],
  [300.848,[]],[301.452,[]],[302.036,[302.474]],[302.911,[]],[303.619,[]],[304.473,[305.015]],
@@ -83,11 +86,11 @@ const NEXT1=312.577; /* high instrument enters: next section's 1 */
 const ROWS=[
  '1-AND-A,2-and,3-and,4-and,5-and,6-and',
  '1-and,2-AND-A,3-and,4-and,5-AND-A',
- '1,2,3-and,4,5,6-and',
+ '1,2,3-and~,4,5,6-and',
  '1,2,3-AND-A,4,5,6-AND-A',
  '1,2,3-and,4,5,6,7,8-and,9-and',
  '1,2,3,4,5,6-and,7,8,9-and',
- '1-AND-A,2-and,3-and,4-AND-A-AND-A,5-and,6',
+ '1-AND-A,2-and,3-and,4-AND-A-AND-A,5-and,6-and*',
  '1,2,3-AND-A,4,5,6-and,7-and',
  '1,2,3-AND-A,4,5,6',
  '1,2,3-and,4,5,6-and',
@@ -96,7 +99,7 @@ const START=255,STOP=318;
 
 const phrases=[],beats=[];
 ROWS.forEach((r,ri)=>{
-  const counts=r.split(',').map(tk=>{const parts=tk.split('-'),rest=parts.slice(1);return{tok:tk,c:+parts[0],subs:rest.map(x=>/^and$/i.test(x)?'&':'a'),acc:rest.length>0&&rest[0]===rest[0].toUpperCase()}});
+  const counts=r.split(',').map(tk=>{const parts=tk.split('-'),raw=parts.slice(1),fl=raw.map(x=>x.endsWith('*')?'x':x.endsWith('~')?'m':''),rest=raw.map(x=>x.replace(/[*~]$/,''));return{tok:tk.replace(/[*~]/g,''),c:+parts[0],subs:rest.map(x=>/^and$/i.test(x)?'&':'a'),fl,acc:rest.length>0&&rest[0]===rest[0].toUpperCase()}});
   phrases.push({idx:ri+1,n:counts.length,b0:beats.length,counts});
   counts.forEach((c,k)=>{const [t,st]=T[beats.length];beats.push({p:ri,k,...c,t,st})});
 });
@@ -104,7 +107,7 @@ beats.forEach((b,i)=>b.d=i<beats.length-1?beats[i+1].t-b.t:NEXT1-b.t);
 beats.forEach(b=>b.bpm=60/b.d); /* tempo of each count = its own length, no smoothing */
 let LO=1e9,HI=0;beats.forEach(b=>{LO=Math.min(LO,b.bpm);HI=Math.max(HI,b.bpm)});LO=Math.max(Math.floor(LO),38)-2;HI=Math.ceil(HI)+2;
 const subT=(b,j)=>b.st&&b.st.length===b.subs.length?b.st[j]:b.t+b.d*(j+1)/(b.subs.length+1);
-const ev=[];beats.forEach(b=>{ev.push({t:b.t,lv:b.acc?'A':'C'});b.subs.forEach((s,j)=>ev.push({t:subT(b,j),lv:b.acc?'SA':'S'}))});ev.sort((x,y)=>x.t-y.t);
+const ev=[];beats.forEach(b=>{ev.push({t:b.t,lv:b.acc?'A':'C'});b.subs.forEach((s,j)=>{if(b.fl[j]!=='m')ev.push({t:subT(b,j),lv:b.acc?'SA':'S'})})});ev.sort((x,y)=>x.t-y.t);
 function beatAt(t){let lo=0,hi=beats.length-1,r=-1;while(lo<=hi){const m=(lo+hi)>>1;if(beats[m].t<=t){r=m;lo=m+1}else hi=m-1}return r}
 
 /* clock + audio */
@@ -128,14 +131,25 @@ $('restart').onclick=()=>{seek(START);if(!playing)play()};
 const curPh=()=>{const i=beatAt(now()+0.05);return i<0?-1:beats[i].p};
 $('prev').onclick=()=>{const p=curPh();if(p<0){seek(START);return}const st=beats[phrases[p].b0].t;seek(now()-st>0.8||p===0?(p===0&&now()-st<=0.8?START:st+0.001):beats[phrases[p-1].b0].t+0.001)};
 $('next').onclick=()=>{const p=curPh();seek(p<phrases.length-1?beats[phrases[p+1].b0].t+0.001:NEXT1+0.001)};
-$('file').onchange=e=>{
-  const f=e.target.files[0];if(!f)return;const cur=now();if(playing)pause();
+const DB={open(){return new Promise((res,rej)=>{const r=indexedDB.open('pwg-click',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
+  async put(k,v){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
+  async get(k){const d=await this.open();return new Promise((res,rej)=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}};
+function loadTrack(blob,name,label){
+  const cur=now();if(playing)pause();
   if(audio){audio.pause();URL.revokeObjectURL(audio.src)}
-  audio=new Audio(URL.createObjectURL(f));audio.preload='auto';
+  audio=new Audio(URL.createObjectURL(blob));audio.preload='auto';
   audio.onloadedmetadata=()=>{audio.currentTime=cur;dirty=true};
   audio.onplay=()=>{playing=true;resetPtr();ui()};audio.onpause=()=>{playing=false;ui()};audio.onseeked=()=>{resetPtr();dirty=true};
-  $('loadTxt').textContent='Soundtrack added ✓';clickOn=!/click/i.test(f.name);
+  clickOn=!/click/i.test(name||'');
+  $('loadTxt').textContent=label;
+}
+$('file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  loadTrack(f,f.name,'Saving…');
+  try{await DB.put('track',{name:f.name,blob:f});$('loadTxt').textContent='Soundtrack saved ✓'}
+  catch(err){$('loadTxt').textContent='Soundtrack added (not saved)'}
 };
+try{DB.get('track').then(v=>{if(v&&v.blob&&!audio)loadTrack(v.blob,v.name,'Soundtrack saved ✓')}).catch(()=>{})}catch(e){}
 
 /* drag the lane (or the dot) left/right to scrub */
 {
@@ -153,7 +167,7 @@ $('file').onchange=e=>{
 addEventListener('keydown',e=>{if(e.target.closest('input,button'))return;if(e.code==='Space'){e.preventDefault();playing?pause():play()}else if(e.key==='ArrowLeft')$('prev').click();else if(e.key==='ArrowRight')$('next').click()});
 
 /* sing-along lane: tempo line on top, counts below */
-const C={blue:'#1a5fd6',sky:'#9dbdf2',ink:'#0e1a33',mute:'#5d6c88',line:'#dce4f2'};
+const C={xc:'#E8A317',mc:'#D85A30',blue:'#1a5fd6',sky:'#9dbdf2',ink:'#0e1a33',mute:'#5d6c88',line:'#dce4f2'};
 function drawLane(t){
   const cv=$('lane'),W=cv.clientWidth,H=250,dpr=window.devicePixelRatio||1;if(!W)return;
   if(cv.width!==Math.round(W*dpr)||cv.height!==H*dpr){cv.width=Math.round(W*dpr);cv.height=H*dpr}
@@ -172,12 +186,16 @@ function drawLane(t){
   for(let i=i0;i<=i1;i++){
     const b=beats[i],x=X(b.t),past=b.t<t-0.001;g.globalAlpha=past?0.4:1;
     if(b.k===0){g.strokeStyle=C.ink;g.lineWidth=2;g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();g.fillStyle=C.ink;g.font='700 15px "Barlow Condensed",sans-serif';g.fillText('Phrase '+(b.p+1)+' · '+phrases[b.p].n,x+6,H-10)}
-    b.subs.forEach((s,j)=>{const sx=X(subT(b,j));if(b.acc){g.fillStyle=C.blue;g.beginPath();g.arc(sx,CY,5,0,7);g.fill()}else{g.fillStyle=C.mute;g.fillRect(sx-1,CY-7,2,14)}g.textAlign='center';g.font='600 13px Barlow';g.fillStyle=b.acc?C.blue:C.mute;g.fillText(s,sx,CY+30);g.textAlign='left'});
     g.beginPath();g.arc(x,CY,15,0,7);g.fillStyle=b.acc?C.blue:C.ink;g.fill();
     g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.font='700 18px "Barlow Condensed",sans-serif';g.fillText(b.c,x,CY+1);g.textBaseline='alphabetic';g.textAlign='left';
     g.globalAlpha=1;
     const dt=t-b.t;if(dt>=0&&dt<0.18){g.globalAlpha=1-dt/0.18;g.strokeStyle=C.blue;g.lineWidth=3;g.beginPath();g.arc(x,CY,24,0,7);g.stroke();g.globalAlpha=1}
   }
+  // and/a marks drawn on top of the count circles
+  for(let i=i0;i<=i1;i++){const b=beats[i];g.globalAlpha=b.t<t-0.001?0.4:1;
+    b.subs.forEach((s,j)=>{const sx=X(subT(b,j)),f=b.fl[j],fc=f==='x'?C.xc:f==='m'?C.mc:null;if(fc){g.fillStyle=fc;g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(sx,CY,6.5,0,7);g.fill();g.stroke()}else if(b.acc){g.fillStyle=C.blue;g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc(sx,CY,5,0,7);g.fill();g.stroke()}else{g.fillStyle=C.mute;g.fillRect(sx-1,CY-7,2,14)}g.textAlign='center';g.font='700 13px Barlow';g.fillStyle=fc||(b.acc?C.blue:C.mute);g.fillText(s,sx,CY+30);g.textAlign='left'});
+  }
+  g.globalAlpha=1;
   // next section's 1
   {const x=X(NEXT1);if(x>-40&&x<W+40){g.globalAlpha=NEXT1<t?0.4:1;g.strokeStyle=C.ink;g.lineWidth=2;g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();
    g.beginPath();g.arc(x,CY,15,0,7);g.fillStyle='#fff';g.fill();g.strokeStyle=C.blue;g.lineWidth=3;g.stroke();
@@ -197,7 +215,7 @@ function drawLane(t){
 let lastBeat=-9,lastPh=-9,spans=[];
 function renderKar(pi){
   const p=phrases[pi];
-  $('ktok').innerHTML=p.counts.map(c=>`<span class="${c.acc?'a':''}">${c.tok.replace(/-/g,'‑')}</span>`).join('');
+  $('ktok').innerHTML=p.counts.map(c=>{const ps=c.tok.split('-');const body=ps[0]+ps.slice(1).map((x,j)=>c.fl[j]?`<b class="f${c.fl[j]}">‑${x}</b>`:'‑'+x).join('');return `<span class="${c.acc?'a':''}">${body}</span>`}).join('');
   spans=[...$('ktok').children];
   
 }
